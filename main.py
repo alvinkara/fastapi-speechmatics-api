@@ -149,9 +149,16 @@ async def transcribe_audio(
             job_result = await speechmatics_service.wait_for_job_completion(
                 job_response.job_id
             )
+
+            # Create json file from job result
+            json_file_path = os.path.join(
+                settings.upload_dir,
+                f"{job_response.job_id}.json"
+            )
+            async with aiofiles.open(json_file_path, 'w') as json_file:
+                await json_file.write(str(job_result))
             
             logger.info(f"Job completed successfully: {job_response.job_id}")
-            
             # Parse and return result
             transcription_result = speechmatics_service.parse_transcription_result(job_result)
             

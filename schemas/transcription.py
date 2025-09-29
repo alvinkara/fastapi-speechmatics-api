@@ -60,7 +60,6 @@ class SentenceResult(BaseModel):
 class TranscriptionJobResponse(BaseModel):
     """Response model for transcription job."""
     job_id: str = Field(..., description="Speechmatics job ID")
-    status: str = Field(..., description="Job status")
     message: str = Field(..., description="Status message")
 
 

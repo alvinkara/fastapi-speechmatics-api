@@ -33,14 +33,16 @@ class SpeechmaticsService:
     ) -> TranscriptionJobResponse:
         """
         Create a new transcription job with Speechmatics.
-        
-        Args:
-            file_path: Path to the audio file
-            config: Transcription configuration
-            
-        Returns:
-            TranscriptionJobResponse with job ID and status
         """
+        # Validate the audio file 
+        if not os.path.exists(file_path) or os.path.getsize(file_path) == 0:
+            error_msg = f"Audio file '{file_path}' does not exist or is empty"
+            logger.error(error_msg)
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=error_msg
+            )
+        
         # Build job configuration
         job_config = {
             "type": "transcription",
@@ -53,18 +55,17 @@ class SpeechmaticsService:
             }
         }
         
-        # Add diarization configuration if enabled
         if config.enable_diarization:
             job_config["transcription_config"]["diarization"] = "speaker"
             if config.max_speakers:
                 job_config["transcription_config"]["max_speakers"] = config.max_speakers
         
-        # Add additional options if provided
         if config.additional_options:
             job_config.update(config.additional_options)
         
-        # Create multipart form data
-
+        # Log the job configuration
+        logger.debug(f"Job configuration: {json.dumps(job_config, indent=2)}")
+        
         files = {
             "data_file": open(file_path, "rb"),
             "config": (None, json.dumps(job_config), 'application/json')
@@ -72,24 +73,29 @@ class SpeechmaticsService:
         
         try:
             async with httpx.AsyncClient(timeout=self.timeout) as client:
+                headers = self.headers.copy()
+                headers.pop("Content-Type", None)
+                
                 response = await client.post(
                     f"{self.base_url}/jobs/",
-                    headers=self.headers,
+                    headers=headers,
                     files=files
                 )
+
                 
-                if response.status_code != 200:
-                    error_msg = f"Failed to create job: {response.text}"
-                    logger.error(error_msg)
+                if response.status_code != 201:
+                    logger.error(f"API response: {response.text}")
                     raise HTTPException(
                         status_code=status.HTTP_400_BAD_REQUEST,
-                        detail=error_msg
+                        detail={"error": response.text}
                     )
                 
-                job_data = response.json()
+                job_data = response.json() # {id : str}
+
+                logger.info(f"Job created with ID: {job_data.get('id')} {job_data}")
+
                 return TranscriptionJobResponse(
                     job_id=job_data["id"],
-                    status=job_data["status"],
                     message="Job created successfully"
                 )
                 
@@ -108,7 +114,6 @@ class SpeechmaticsService:
                 detail=error_msg
             )
         finally:
-            # Ensure file is closed
             if "data_file" in files:
                 files["data_file"].close()
     
@@ -175,7 +180,8 @@ class SpeechmaticsService:
         
         while elapsed_time < max_wait_time:
             status_data = await self.check_job_status(job_id)
-            job_status = status_data.get("status", "")
+            logger.info(f"STATUS DATA : {status_data}")
+            job_status = status_data.get("job", {}).get("status", "")
             
             if job_status == "done":
                 return await self.get_job_result(job_id)
@@ -373,3 +379,4 @@ class SpeechmaticsService:
             sentences.append(sentence)
         
         return sentences
+
