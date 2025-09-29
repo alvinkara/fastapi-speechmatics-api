@@ -44,7 +44,7 @@ class WordResult(BaseModel):
     confidence: float = Field(..., ge=0.0, le=1.0, description="Confidence score")
     start: float = Field(..., ge=0.0, description="Start time in seconds")
     end: float = Field(..., ge=0.0, description="End time in seconds")
-    speaker: Optional[int] = Field(None, description="Speaker identifier")
+    speaker: Optional[str] = Field(None, description="Speaker identifier")
 
 
 class SentenceResult(BaseModel):
@@ -54,7 +54,7 @@ class SentenceResult(BaseModel):
     start: float = Field(..., ge=0.0, description="Start time in seconds")
     end: float = Field(..., ge=0.0, description="End time in seconds")
     words: List[WordResult] = Field(..., description="Words in the sentence")
-    speaker: Optional[int] = Field(None, description="Speaker identifier")
+    speaker: Optional[str] = Field(None, description="Speaker identifier")
 
 
 class TranscriptionJobResponse(BaseModel):
@@ -71,5 +71,5 @@ class TranscriptionResult(BaseModel):
     language: str = Field(..., description="Transcription language")
     sentences: List[SentenceResult] = Field(..., description="Transcribed sentences")
     words: List[WordResult] = Field(..., description="All transcribed words")
-    speakers: Optional[List[int]] = Field(None, description="Detected speaker IDs")
+    speakers: Optional[List[str]] = Field(None, description="Detected speaker IDs")
     metadata: Optional[Dict[str, Any]] = Field(None, description="Additional metadata")

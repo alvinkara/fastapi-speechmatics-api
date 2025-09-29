@@ -133,6 +133,8 @@ class SpeechmaticsService:
                     f"{self.base_url}/jobs/{job_id}",
                     headers=self.headers
                 )
+
+                logger.info(f"Check job status response: {response.json()}")
                 
                 if response.status_code != 200:
                     error_msg = f"Failed to check job status: {response.text}"
@@ -180,7 +182,6 @@ class SpeechmaticsService:
         
         while elapsed_time < max_wait_time:
             status_data = await self.check_job_status(job_id)
-            logger.info(f"STATUS DATA : {status_data}")
             job_status = status_data.get("job", {}).get("status", "")
             
             if job_status == "done":
@@ -277,18 +278,17 @@ class SpeechmaticsService:
         
         for result in results:
             if "alternatives" in result and result["alternatives"]:
-                best_alternative = result["alternatives"][0]
-                for word_data in best_alternative.get("words", []):
-                    word = WordResult(
-                        name=word_data.get("name", ""),
-                        confidence=word_data.get("confidence", 0.0),
-                        start=word_data.get("start", 0.0),
-                        end=word_data.get("end", 0.0),
-                        speaker=word_data.get("speaker")
-                    )
-                    words.append(word)
-                    if word.speaker is not None:
-                        speakers.add(word.speaker)
+                
+                word = WordResult(
+                    name=result["alternatives"][0].get("content", ""),
+                    confidence=result["alternatives"][0].get("confidence", 0.0),
+                    start=result.get("start_time", 0.0),
+                    end=result.get("end_time", 0.0),
+                    speaker=result["alternatives"][0].get("speaker")
+                )
+                words.append(word)
+                if word.speaker is not None:
+                    speakers.add(word.speaker)
         
         # Group words into sentences
         sentences = self._group_words_into_sentences(words)
