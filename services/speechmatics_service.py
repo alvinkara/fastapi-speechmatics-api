@@ -268,10 +268,13 @@ class SpeechmaticsService:
         
         # Extract metadata
         metadata = job_data.get("metadata", {})
-        duration = metadata.get("duration", 0.0)
-        format_type = metadata.get("format", "unknown")
-        language = metadata.get("language", "unknown")
-        
+        job = job_data.get("job", {})
+        job_id = job.get("id", "")
+        duration = job.get("duration", 0)
+        _, ext = os.path.splitext(job.get("data_name", "unknown"))
+        format_type = ext
+        language = metadata.get("transcription_config", {}).get("language", "unknown")
+
         # Parse all words
         words = []
         speakers = set()
@@ -294,7 +297,7 @@ class SpeechmaticsService:
         sentences = self._group_words_into_sentences(words)
         
         return TranscriptionResult(
-            job_id=job_data.get("id", ""),
+            job_id=job_id,
             duration=duration,
             format=format_type,
             language=language,

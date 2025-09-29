@@ -62,11 +62,10 @@ class TranscriptionJobResponse(BaseModel):
     job_id: str = Field(..., description="Speechmatics job ID")
     message: str = Field(..., description="Status message")
 
-
 class TranscriptionResult(BaseModel):
     """Final transcription result with diarization."""
     job_id: str = Field(..., description="Speechmatics job ID")
-    duration: float = Field(..., ge=0.0, description="Audio duration in seconds")
+    duration: int = Field(..., ge=0, description="Audio duration in seconds")
     format: str = Field(..., description="Audio format")
     language: str = Field(..., description="Transcription language")
     sentences: List[SentenceResult] = Field(..., description="Transcribed sentences")
